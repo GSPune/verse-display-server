@@ -30,7 +30,7 @@ def verse(page):
 
 
 def tiles(page):
-    return page.locator("#history-panel button")
+    return page.locator("#history-panel [data-history-book]")
 
 
 def button(page, name):
@@ -189,6 +189,20 @@ def test_a_history_tile_wins_over_a_half_typed_book(control, server):
     tiles(page).nth(1).click()
     expect(message(page)).to_have_text("✅ Saved: Romans | रोमियों 8:28")
     expect_form(page, "Romans | रोमियों", "8", "28")
+
+
+def test_clear_history_keeps_the_selection(control, server):
+    server.save("Romans", "8", "28")
+    server.save("John", "3", "16")
+    page = control()
+    button(page, "Clear History").click()
+    expect(message(page)).to_have_text("🧹 Cleared history.")
+    expect(tiles(page)).to_have_count(0)
+    expect_form(page, "John | यूहन्ना", "3", "16")
+    expect(page.locator("#current-panel")).to_contain_text("3:16")
+    page.reload()
+    expect(tiles(page)).to_have_count(0)
+    expect_form(page, "John | यूहन्ना", "3", "16")
 
 
 # ---------- Stepping through verses ----------

@@ -13,8 +13,7 @@
         {% if selection.verse_array_index <= 0 %}disabled{% endif %}
         class="{{ button_class }} sm:min-w-[111px]">&lt;&lt; Prev</button>
 
-      <div class="flex h-[103px] max-w-[159px] flex-1 flex-col items-center justify-center rounded-[32px]
-                  neu-convex neu-pressed">
+      <div class="flex h-[103px] max-w-[159px] flex-1 flex-col items-center justify-center rounded-[32px] neu-pressed">
         <p id="current-verse-value" class="text-4xl font-bold">
           {{ selection.verse_array[selection.verse_array_index] }}
         </p>
