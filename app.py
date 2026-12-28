@@ -114,6 +114,10 @@ def dump_to_json_file(file_path, data):
     with open(file_path, "w", encoding="utf-8") as f:
         json.dump(data, f, ensure_ascii=False, indent=2)
 
+def delete_json_file_if_exists(file_path):
+    if os.path.exists(file_path):
+        os.remove(file_path)
+
 
 @lru_cache(maxsize=1)
 def verse_limits():
@@ -146,8 +150,7 @@ def load_selection():
 
 def clear_selection():
     """Delete the cache file if it exists."""
-    if os.path.exists(CACHE_PATH):
-        os.remove(CACHE_PATH)
+    delete_json_file_if_exists(CACHE_PATH)
 
 
 def save_history(history):
@@ -187,6 +190,10 @@ def format_history(history, selection):
     history['verses'] = verses
 
     return history
+
+def clear_history():
+    delete_json_file_if_exists(HISTORY_PATH)
+
 
 
 # ---------- WebSocket updates ----------
@@ -472,12 +479,14 @@ def index():
             "clear": lambda: (clear_selection() or None, "🧹 Cleared current selection."),
             "prev_verse": lambda: (previous_verse(selection), None),
             "next_verse": lambda: (next_verse(selection), None),
-            "select_verse": lambda: (select_verse(selection), None)
+            "select_verse": lambda: (select_verse(selection), None),
+            "clear_history": lambda: (clear_history() or selection, "🧹 Cleared history."),
         }
 
         if action in actions:
             try:
                 selection, message = actions[action]()
+                history = load_history()
                 app.logger.info(
                     "[request:%s] Action %r succeeded; selection=%s",
                     g.request_id,

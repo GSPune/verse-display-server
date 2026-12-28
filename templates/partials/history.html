@@ -1,4 +1,4 @@
-{% from "partials/ui.html" import raised_class %}
+{% from "partials/ui.html" import raised_class, button_class %}
 {% if history.verses %}
 <ul class="mt-10 space-y-8 xl:mt-14 2xl:space-y-[43px]">
   {% for item in history.verses %}
@@ -11,6 +11,17 @@
   </li>
   {% endfor %}
 </ul>
+
+<form method="POST" class="space-y-8">
+  <div class="flex justify-between mt-10">
+    <div "w-full">
+    </div>
+    <button type="submit" name="action" value="clear_history" formnovalidate class="{{ button_class }} min-w-[111px] text-error">
+      Clear History
+    </button>
+  </div>
+</form>
+
 {% else %}
 <p class="mt-10 text-center">Saved verses will appear here.</p>
 {% endif %}

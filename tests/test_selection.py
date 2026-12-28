@@ -232,3 +232,13 @@ def test_stepping_and_rejected_input_leave_history_alone(app, act, save):
     act("select_verse", verse="18")
     save(verses="0")
     assert history(app) == ["John 3:14-18"]
+
+
+def test_clear_history_keeps_the_selection(app, act, save):
+    save()
+    selection = act("next_verse")["selection"]
+    state = act("clear_history")
+    assert state["message"] == "🧹 Cleared history."
+    assert state["selection"] == selection == app.load_selection()
+    assert "Saved verses will appear here." in state["panels"]["history"]
+    assert not app.load_history()
