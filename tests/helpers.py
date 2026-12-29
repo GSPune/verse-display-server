@@ -89,14 +89,20 @@ class LiveServer:
         for name in ("verse_cache.json", "history.json"):
             (self.folder / name).unlink(missing_ok=True)
 
-    def post(self, action, headers=None, **fields):
+    def state(self):
+        """Read the control page's state."""
+        request = urllib.request.Request(f"{self.url}/", headers=AS_STATE)
+        with urllib.request.urlopen(request, timeout=10) as response:
+            return json.load(response)
+
+    def post(self, path, headers=None, **fields):
         """Act like another device using the control page."""
-        body = urllib.parse.urlencode({"action": action, **fields}).encode()
-        request = urllib.request.Request(self.url, body, {**AS_STATE, **(headers or {})})
+        body = urllib.parse.urlencode(fields).encode()
+        request = urllib.request.Request(self.url + path, body, {**AS_STATE, **(headers or {})})
         with urllib.request.urlopen(request, timeout=10) as response:
             return json.load(response)
 
     def save(self, book, chapter, verses):
-        state = self.post("submit", book=book, chapter=chapter, verses=verses)
+        state = self.post("/selection", book=book, chapter=chapter, verses=verses)
         assert not state["error"], state["message"]
         return state

@@ -1,5 +1,6 @@
 """The WebSocket messages that keep pages in sync."""
 import json
+from urllib.error import HTTPError
 
 import pytest
 from websockets.exceptions import ConnectionClosed
@@ -43,26 +44,27 @@ def test_every_page_hears_about_a_change(server, listen):
 
 def test_the_message_names_the_page_that_made_the_change(server, listen):
     page = listen()
-    server.post("clear", headers={"X-Client-Id": "abc123"})
+    server.post("/selection/clear", headers={"X-Client-Id": "abc123"})
     assert receive(page)["source"] == "abc123"
 
 
 def test_every_action_is_announced(server, listen):
     page = listen()
     server.save("John", "3", "14-18")
-    server.post("next_verse")
-    server.post("prev_verse")
-    server.post("select_verse", verse="17")
-    server.post("clear")
+    server.post("/selection/next")
+    server.post("/selection/previous")
+    server.post("/selection/verse", verse="17")
+    server.post("/selection/clear")
     for _ in range(5):
         assert receive(page)["type"] == "selection_updated"
     assert_silent(page)
 
 
-def test_rejected_and_unknown_actions_are_not_announced(server, listen):
+def test_rejected_and_unknown_changes_are_not_announced(server, listen):
     page = listen()
-    assert server.post("submit", book="John", chapter="99", verses="1")["error"]
-    server.post("explode")
+    assert server.post("/selection", book="John", chapter="99", verses="1")["error"]
+    with pytest.raises(HTTPError):
+        server.post("/selection/explode")
     assert_silent(page)
 
 
@@ -82,9 +84,9 @@ def test_a_change_with_no_pages_open(own_server):
 
 def test_the_selection_survives_a_restart(own_server):
     own_server.save("John", "3", "14-18")
-    own_server.post("next_verse")
+    own_server.post("/selection/next")
     own_server.stop()
     own_server.start()
-    state = own_server.post("unknown")
+    state = own_server.state()
     assert state["selection"]["verse_array_index"] == 1
     assert "3:14-18" in state["panels"]["history"]

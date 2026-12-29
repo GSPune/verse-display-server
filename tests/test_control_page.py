@@ -265,9 +265,9 @@ def test_another_device_updates_the_page(control, server):
     server.save("John", "3", "14-18")
     expect_form(page, "John | यूहन्ना", "3", "14-18")
     expect(tiles(page)).to_have_count(1)
-    server.post("next_verse")
+    server.post("/selection/next")
     expect(verse(page)).to_have_text("15")
-    server.post("clear")
+    server.post("/selection/clear")
     expect_form(page, "", "", "")
 
 
@@ -288,7 +288,7 @@ def test_the_page_reports_a_lost_server_and_recovers(new_page, own_server):
     expect(message(page)).to_have_text("⚠️ Could not reach the server. Please try again.")
     expect(verse(page)).to_have_text("14")
     own_server.start()
-    own_server.post("next_verse")
+    own_server.post("/selection/next")
     # The page waits up to a few seconds between attempts to reconnect.
     expect(verse(page)).to_have_text("15", timeout=20000)
 

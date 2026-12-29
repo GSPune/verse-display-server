@@ -12,11 +12,11 @@
   {% endfor %}
 </ul>
 
-<form method="POST" class="space-y-8">
+<form method="POST" action="{{ url_for('clear_history') }}" class="space-y-8">
   <div class="flex justify-between mt-10">
     <div "w-full">
     </div>
-    <button type="submit" name="action" value="clear_history" formnovalidate class="{{ button_class }} min-w-[111px] text-error">
+    <button type="submit" class="{{ button_class }} min-w-[111px] text-error">
       Clear History
     </button>
   </div>
