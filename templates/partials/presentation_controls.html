@@ -37,5 +37,9 @@
         class="{{ button_class }} sm:min-w-[111px]">Next &gt;&gt;</button>
     </div>
   </form>
+
+  <form method="POST" action="{{ url_for('clear_presentation') }}" class="mt-10 flex justify-center">
+    <button type="submit" id="clear-button" class="{{ button_class }} w-full max-w-[276px] text-error">Clear Presentation</button>
+  </form>
 </section>
 {% endif %}

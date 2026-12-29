@@ -47,7 +47,7 @@ Install [Python 3.10 or newer](https://www.python.org/downloads/) once. On Windo
 
 Keep the file inside the project folder. On Windows, `init.bat` does the same job if `init.exe` is blocked. The first run needs internet: it creates a Python virtual environment and installs the dependencies. Later runs skip that and work offline. Each run starts both the Flask app and its companion WebSocket server.
 
-When the window says **Ready!**, open [http://localhost:5050](http://localhost:5050).
+When the window says **Ready!**, open [http://localhost:5050](http://localhost:5050). The window also shows the address of the [Presentation Master](#presenting-a-pdf).
 
 If the project was downloaded as a ZIP, the system may warn about the file the first time because it is not signed:
 
@@ -109,7 +109,7 @@ You can enter single verses, lists, and ranges:
 
 A number above the chapter's last verse is lowered to the last verse.
 
-**View Verse** opens the reference display in a new tab, and **View Expanded Verse** opens the expanded view.
+**View Verse** opens the reference display in a new tab, and **View Expanded Verse** opens the expanded view. **Presentation Master** opens the page for [presenting a PDF](#presenting-a-pdf).
 
 ### Step through verses
 
@@ -171,7 +171,9 @@ If the text no longer fits, it shrinks until it does. Each browser remembers the
 
 ![Presentation Display showing a PDF page](./screenshots/presentation-display.png)
 
-**History** lists the last ten PDFs, newest first. Select one to open it at the page it was last on. The PDFs are read from where they are stored, so keep them there; a file that has been moved or deleted must be chosen again.
+**History** lists the last five PDFs, newest first. Select one to open it at the page it was last on. The PDFs are read from where they are stored, so keep them there; a file that has been moved or deleted must be chosen again.
+
+**Clear Presentation** blanks every Presentation Display and keeps the history. **Clear History** empties the list and leaves the current PDF on screen.
 
 The Presentation Display has the same movable, resizable panel as the verse pages. It fills the window until you resize it. The page inside always keeps its proportions and stays centred, whatever the shape of the panel.
 
@@ -288,6 +290,8 @@ The code is laid out like a small Rails app. Each change a page can make has its
 | `POST /presentation` | Open a PDF. |
 | `POST /presentation/reopen` | Open a PDF from the history. |
 | `POST /presentation/previous`, `POST /presentation/next` | Step through the pages. |
+| `POST /presentation/clear` | Clear the current presentation. |
+| `POST /presentation/history/clear` | Clear the PDF history. |
 
 To add one, put the logic in a service, call it from a controller through `perform_change`, which also updates every open page, and list its address in `routes.py`.
 

@@ -23,8 +23,7 @@ def load_presentation():
 
     "problem" explains why its file cannot be shown, if that is the case.
     """
-    data = _load()
-    presentation = _find(data, data["current"])
+    presentation = _load()["current"]
     if not presentation:
         return {}
     try:
@@ -50,7 +49,10 @@ def open_presentation(path):
             "page": 1,
             "page_count": 1,
         }
-        return _save(data, _check_file(presentation))
+        presentation = _saved_fields(_check_file(presentation))
+        others = [item for item in data["presentations"] if item["id"] != presentation_id]
+        _save(presentation, [presentation, *others][:config.PRESENTATION_HISTORY_LIMIT])
+        return presentation
 
 
 def reopen_presentation(presentation_id):
@@ -63,6 +65,18 @@ def find_presentation(presentation_id):
     if not presentation:
         raise ValueError("That presentation is no longer in the history.")
     return presentation
+
+
+def clear_presentation():
+    """Stop showing the current presentation, keeping it in the history."""
+    with _lock:
+        _save(None, _load()["presentations"])
+
+
+def clear_history():
+    """Empty the history, leaving the current presentation on screen."""
+    with _lock:
+        _save(_load()["current"], [])
 
 
 def previous_page():
@@ -84,7 +98,11 @@ def _step(change):
             raise ValueError(presentation["problem"])
 
         page = max(1, min(presentation["page_count"], presentation["page"] + change))
-        _save(_load(), {**presentation, "page": page})
+        presentation = _saved_fields({**presentation, "page": page})
+        _save(presentation, [
+            presentation if item["id"] == presentation["id"] else item
+            for item in _load()["presentations"]
+        ])
 
 
 def _check_file(presentation):
@@ -99,7 +117,11 @@ def _check_file(presentation):
 
 
 def _find(data, presentation_id):
-    return next((item for item in data["presentations"] if item["id"] == presentation_id), None)
+    """Look in the history, and at the current presentation, which may have been cleared from it."""
+    return next(
+        (item for item in (data["current"], *data["presentations"]) if item and item["id"] == presentation_id),
+        None,
+    )
 
 
 def _load():
@@ -110,7 +132,8 @@ def _load():
         data = {}
     saved = data.get("presentations")
     presentations = [item for item in saved if _is_valid(item)] if isinstance(saved, list) else []
-    return {"current": data.get("current"), "presentations": presentations}
+    current = data.get("current")
+    return {"current": current if _is_valid(current) else None, "presentations": presentations}
 
 
 def _is_valid(item):
@@ -121,12 +144,9 @@ def _is_valid(item):
     )
 
 
-def _save(data, presentation):
-    """Save a presentation as the current one, at the top of the history."""
-    saved = {key: presentation[key] for key in ("id", "path", "name", "page", "page_count")}
-    others = [item for item in data["presentations"] if item["id"] != saved["id"]]
-    json_file_service.save(config.PRESENTATION_PATH, {
-        "current": saved["id"],
-        "presentations": [saved, *others][:config.PRESENTATION_HISTORY_LIMIT],
-    })
-    return saved
+def _saved_fields(presentation):
+    return {key: presentation[key] for key in ("id", "path", "name", "page", "page_count")}
+
+
+def _save(current, presentations):
+    json_file_service.save(config.PRESENTATION_PATH, {"current": current, "presentations": presentations})

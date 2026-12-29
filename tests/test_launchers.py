@@ -102,6 +102,7 @@ def test_starts_the_app_without_installing_again(project, launcher):
     project.wait_for_app()
     assert "Installing dependencies" not in project.log()
     assert f"http://localhost:{project.port}" in project.log()
+    assert f"http://localhost:{project.port}/presentation" in project.log()
     assert (project.folder / "tmp").is_dir()
 
 

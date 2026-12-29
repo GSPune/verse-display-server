@@ -53,7 +53,7 @@ def test_open(open_pdf, slides):
     assert not state["error"]
     assert state["message"] == "✅ Opened: Slides.pdf"
     [entry] = saved()["presentations"]
-    assert entry == {"id": saved()["current"], "path": slides, "name": "Slides.pdf", "page": 1, "page_count": 3}
+    assert entry == saved()["current"] == {"id": entry["id"], "path": slides, "name": "Slides.pdf", "page": 1, "page_count": 3}
 
 
 def test_steps_are_saved_and_stop_at_the_ends(act, open_pdf, slides):
@@ -117,6 +117,36 @@ def test_history_is_limited(open_pdf, tmp_path):
     assert names[0] == f"{config.PRESENTATION_HISTORY_LIMIT + 1}.pdf"
 
 
+def test_clearing_the_presentation_keeps_the_history(act, client, open_pdf, slides):
+    open_pdf(slides)
+    act("/presentation/next")
+    state = act("/presentation/clear")
+    assert state["message"] == "🧹 Cleared current presentation."
+    assert not state["panels"]["current"].strip()
+    assert "Page 2 of 3" in state["panels"]["history"]
+    assert not client.get("/presentation/display", headers=AS_STATE).json["html"].strip()
+    act("/presentation/reopen", id=load_history()[0]["id"])
+    assert load_presentation()["page"] == 2
+
+
+def test_clearing_the_history_keeps_the_presentation(act, client, open_pdf, slides):
+    open_pdf(slides)
+    state = act("/presentation/history/clear")
+    assert state["message"] == "🧹 Cleared history."
+    assert "Opened presentations will appear here." in state["panels"]["history"]
+    act("/presentation/next")
+    assert load_presentation()["page"] == 2
+    assert load_history() == []
+    assert picture(client, 2).status_code == 200
+    open_pdf(slides)
+    assert [item["page"] for item in load_history()] == [2]
+
+
+def test_clearing_with_nothing_open(act):
+    assert not act("/presentation/clear")["error"]
+    assert not act("/presentation/history/clear")["error"]
+
+
 def test_reopening_something_unknown(act):
     assert "no longer in the history" in act("/presentation/reopen", id="nope")["message"]
 
@@ -174,7 +204,7 @@ def test_damaged_data_is_ignored(client, open_pdf, slides, content):
 def test_a_saved_page_past_the_end(open_pdf, slides):
     open_pdf(slides)
     data = saved()
-    data["presentations"][0]["page"] = 99
+    data["current"]["page"] = 99
     write_saved(json.dumps(data))
     assert load_presentation()["page"] == 3
 

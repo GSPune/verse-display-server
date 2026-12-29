@@ -115,6 +115,10 @@
 
           <p id="message" class="{{ status_class }} mt-8 data-[error]:text-error"
             role="status" {% if error %}data-error{% endif %}>{{ message or "" }}</p>
+
+          <div class="mt-8 flex justify-center">
+            <a href="{{ url_for('presentation_master') }}" target="_blank" class="{{ button_class }} w-full max-w-[276px]">Presentation Master</a>
+          </div>
         </div>
       </section>
 

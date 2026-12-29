@@ -104,6 +104,7 @@ def test_unknown_page(client):
 @pytest.mark.parametrize("path", [
     "/selection", "/selection/clear", "/selection/previous", "/selection/next", "/selection/verse", "/history/clear",
     "/presentation/reopen", "/presentation/previous", "/presentation/next",
+    "/presentation/clear", "/presentation/history/clear",
 ])
 def test_opening_the_address_of_a_change_does_nothing(client, save, path):
     save()

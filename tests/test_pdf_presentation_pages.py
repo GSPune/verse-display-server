@@ -104,8 +104,33 @@ def test_history_reopens_at_the_last_page(master, display, server, slides, tmp_p
     expect_page(screen, BLUE)
     control.locator("#history-panel").get_by_role("button", name="Slides.pdf").click()
     expect(control.locator("#current-page-value")).to_have_text("2")
-    expect(control.locator("#history-panel button")).to_have_count(2)
+    expect(control.locator("#history-panel li")).to_have_count(2)
     expect_page(screen, GREEN)
+
+
+def test_clear_buttons(master, display, server, slides):
+    server.post("/presentation", path=slides)
+    control = master()
+    screen, panel = display()
+    expect_page(screen, RED)
+    button(control, "Clear History").click()
+    expect(control.locator("#history-panel")).to_contain_text("Opened presentations will appear here.")
+    expect(panel).to_be_visible()
+    button(control, "Clear Presentation").click()
+    expect(control.locator("#message")).to_have_text("🧹 Cleared current presentation.")
+    expect(control.locator("#current-panel")).to_be_empty()
+    expect(panel).to_be_hidden()
+    server.post("/presentation", path=slides)
+    expect_page(screen, RED)
+    expect(panel).to_be_visible()
+
+
+def test_links_between_the_pages(new_page, server):
+    control = new_page(server.url)
+    with control.expect_popup() as popup:
+        control.get_by_role("link", name="Presentation Master").click()
+    expect(popup.value.get_by_role("link", name="View Presentation")).to_be_visible()
+    expect(popup.value.get_by_role("link", name="View Verse")).to_have_count(0)
 
 
 def test_quick_clicks_all_count(master, display, server, tmp_path):

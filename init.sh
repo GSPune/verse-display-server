@@ -50,6 +50,7 @@ export WEBSOCKET_PORT="${WEBSOCKET_PORT:-5051}"
 echo ""
 echo "✅ Ready!"
 echo "🌐 Open http://localhost:${PORT} in your browser (WebSocket: ${WEBSOCKET_PORT})"
+echo "📽️  Present PDFs at http://localhost:${PORT}/presentation"
 echo "   Keep this window open. Press Ctrl+C to stop the server."
 echo ""
 

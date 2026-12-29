@@ -28,6 +28,9 @@ ROUTES = [
     ("POST", "/presentation/reopen", "reopen_presentation", presentation_master_controller.reopen),
     ("POST", "/presentation/previous", "previous_page", presentation_master_controller.previous_page),
     ("POST", "/presentation/next", "next_page", presentation_master_controller.next_page),
+    ("POST", "/presentation/clear", "clear_presentation", presentation_master_controller.clear),
+    ("POST", "/presentation/history/clear", "clear_presentation_history",
+     presentation_master_controller.clear_history),
 
     ("GET", "/presentation/display", "presentation_display", presentation_display_controller.display),
     ("GET", "/presentation/<presentation_id>/pages/<int:page>", "presentation_page",

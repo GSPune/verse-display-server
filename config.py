@@ -5,7 +5,7 @@ ROOT_DIR = os.path.dirname(os.path.abspath(__file__))
 BIBLES_DIR = os.path.join(ROOT_DIR, "bibles")
 
 HISTORY_LIMIT = 5
-PRESENTATION_HISTORY_LIMIT = 10
+PRESENTATION_HISTORY_LIMIT = 5
 
 BOOKS_PATH = os.path.join(ROOT_DIR, "books.json")
 CACHE_PATH = os.path.join(ROOT_DIR, "tmp", "verse_cache.json")

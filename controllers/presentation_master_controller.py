@@ -46,6 +46,22 @@ def next_page():
     return _perform_change(presentation_service.next_page)
 
 
+def clear():
+    def change():
+        presentation_service.clear_presentation()
+        return "🧹 Cleared current presentation."
+
+    return _perform_change(change)
+
+
+def clear_history():
+    def change():
+        presentation_service.clear_history()
+        return "🧹 Cleared history."
+
+    return _perform_change(change)
+
+
 def _opened(presentation):
     return "✅ Opened: {name}".format(**presentation)
 

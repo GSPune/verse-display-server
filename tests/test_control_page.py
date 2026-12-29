@@ -425,7 +425,8 @@ def test_keyboard_focus_is_easy_to_see(control, theme):
     background = style(page.locator("body"), "backgroundColor")
     page.focus("#book-picker")
     page.keyboard.press("Tab")
-    for item in (button(page, "Save"), button(page, "Clear"), page.locator("#theme-toggle")):
+    for item in (button(page, "Save"), button(page, "Clear"),
+                 page.get_by_role("link", name="Presentation Master"), page.locator("#theme-toggle")):
         expect(item).to_be_focused()
         assert (style(item, "outlineStyle"), style(item, "outlineWidth")) == ("solid", "2px")
         assert not style(item, "outlineColor").startswith("rgba"), "the ring is see-through"
