@@ -181,7 +181,7 @@ init.bat
 
 Then open `http://localhost:8080`. The pages find the WebSocket port by themselves.
 
-To keep more than five history entries, raise `HISTORY_LIMIT` in `app.py`.
+To keep more than five history entries, raise `HISTORY_LIMIT` in `config.py`.
 
 ## Troubleshooting
 
@@ -218,10 +218,10 @@ localStorage.removeItem('verse-display-layout-v1');
 The server window logs each request with a short ID, its form values, the result, and the time taken. It also logs WebSocket connections and updates, and full tracebacks for errors:
 
 ```text
-[request:abc12345] Started POST / from 127.0.0.1 parameters={'form': {'action': ['submit'], ...}}
-[request:abc12345] Action 'submit' succeeded; selection={...}
+[request:abc12345] Started POST /selection from 127.0.0.1 parameters={'form': {'book': ['John'], ...}}
+[request:abc12345] Action 'save_selection' succeeded; selection={...}
 [websocket] Broadcasting selection update to 3 client(s)
-[request:abc12345] Completed 200 OK / in 8.4ms (12345 bytes)
+[request:abc12345] Completed 200 OK /selection in 8.4ms (12345 bytes)
 ```
 
 ## How live updates work
@@ -246,6 +246,20 @@ python3 -m venv venv
 venv/bin/python -m pip install -r requirements.txt
 venv/bin/python app.py
 ```
+
+### Adding an action
+
+The code is laid out like a small Rails app. Each change a page can make has its own address:
+
+| Request | Action |
+| --- | --- |
+| `POST /selection` | Save a selection. |
+| `POST /selection/clear` | Clear the selection. |
+| `POST /selection/previous`, `POST /selection/next` | Step through the verses. |
+| `POST /selection/verse` | Jump to a verse. |
+| `POST /history/clear` | Clear the history. |
+
+To add one, put the logic in a service, call it from a controller through `perform_change`, which also updates every open page, and list its address in `routes.py`.
 
 ### Running the tests
 
@@ -308,7 +322,12 @@ python -m ziglang cc -target x86_64-windows-gnu -Os -s -o init.exe launcher/init
 
 | Path | Purpose |
 | --- | --- |
-| `app.py` | Flask routes, Bible lookup, selection cache, logging, and WebSocket broadcast service. |
+| `app.py` | Creates the app and starts both servers. |
+| `routes.py` | Every address and the controller action that answers it. |
+| `controllers/` | Read the request, call a service, and render the response. |
+| `services/` | Verse lookup, the current selection, history, state files, and live updates. |
+| `config.py` | Settings and file locations. |
+| `request_logging.py` | Logs each request. |
 | `templates/index.html` | Control interface for saving and navigating selections. |
 | `templates/display.html` | Reference-only presentation view and panel controls. |
 | `templates/expanded.html` | Bilingual verse presentation view and panel controls. |

@@ -4,9 +4,10 @@
 // it made itself. crypto.randomUUID() is unavailable over plain HTTP on a LAN.
 const clientId = Math.random().toString(36).slice(2);
 
-// Ask the current page's URL for its latest content as JSON instead of HTML.
-async function fetchState(options = {}) {
-  const response = await fetch(window.location.pathname, {
+// Ask an address, by default this page's own, for the latest content as JSON
+// instead of HTML.
+async function fetchState(url = window.location.pathname, options = {}) {
+  const response = await fetch(url, {
     ...options,
     cache: 'no-store',
     headers: {'X-Requested-With': 'fetch', 'X-Client-Id': clientId},

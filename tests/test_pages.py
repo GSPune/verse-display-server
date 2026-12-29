@@ -3,6 +3,7 @@ import re
 
 import pytest
 
+import config
 from helpers import AS_STATE
 
 PAGES = ["/", "/display", "/expanded"]
@@ -33,8 +34,8 @@ def test_pages_use_only_local_scripts_and_styles(client, path):
 
 
 @pytest.mark.parametrize("path", PAGES)
-def test_pages_connect_to_the_configured_websocket_port(app, client, monkeypatch, path):
-    monkeypatch.setattr(app, "WEBSOCKET_PORT", 6789)
+def test_pages_connect_to_the_configured_websocket_port(client, monkeypatch, path):
+    monkeypatch.setattr(config, "WEBSOCKET_PORT", 6789)
     assert "6789" in client.get(path).text
 
 
@@ -59,7 +60,7 @@ def test_control_page_with_nothing_saved(client):
 ])
 def test_prev_and_next_are_disabled_at_the_ends(act, save, verse, previous_disabled, next_disabled):
     save()
-    markup = act("select_verse", verse=verse)["panels"]["expanded"]
+    markup = act("/selection/verse", verse=verse)["panels"]["expanded"]
     assert bool(re.search(r"\sdisabled\s", button(markup, "prev"))) == previous_disabled
     assert bool(re.search(r"\sdisabled\s", button(markup, "next"))) == next_disabled
 
@@ -72,7 +73,7 @@ def test_reference_display(client, save):
 
 def test_expanded_view_follows_the_current_verse(act, client, save):
     save()
-    act("select_verse", verse="16")
+    act("/selection/verse", verse="16")
     markup = client.get("/expanded", headers=AS_STATE).json["html"]
     assert all(text in markup for text in ("loved the world", "अनन्त जीवन", "3:16"))
     assert "3:14" not in markup
@@ -81,18 +82,18 @@ def test_expanded_view_follows_the_current_verse(act, client, save):
 @pytest.mark.parametrize("path", ["/display", "/expanded"])
 def test_presentation_pages_are_blank_after_clear(act, client, save, path):
     save()
-    act("clear")
+    act("/selection/clear")
     assert not client.get(path, headers=AS_STATE).json["html"].strip()
 
 
 def test_submitted_text_is_escaped(client):
-    page = client.post("/", data={"action": "submit", "book": "John", "chapter": "3",
-                                  "verses": "<script>alert(1)</script>"}).text
+    page = client.post("/selection", data={"book": "John", "chapter": "3",
+                                           "verses": "<script>alert(1)</script>"}).text
     assert "<script>alert" not in page
 
 
 def test_form_still_works_without_scripts(client):
-    page = client.post("/", data={"action": "submit", "book": "John", "chapter": "3", "verses": "16"}).text
+    page = client.post("/selection", data={"book": "John", "chapter": "3", "verses": "16"}).text
     assert "<!DOCTYPE html>" in page and "✅ Saved: John" in page
 
 
@@ -100,10 +101,20 @@ def test_unknown_page(client):
     assert client.get("/nothing-here").status_code == 404
 
 
+@pytest.mark.parametrize("path", [
+    "/selection", "/selection/clear", "/selection/previous", "/selection/next", "/selection/verse", "/history/clear",
+])
+def test_opening_the_address_of_a_change_does_nothing(client, save, path):
+    save()
+    before = client.get("/", headers=AS_STATE).json
+    assert client.get(path).status_code == 405
+    assert client.get("/", headers=AS_STATE).json == before
+
+
 def test_requests_and_actions_are_logged(client, save, caplog):
     with caplog.at_level("INFO"):
         save()
         save(verses="0")
     text = caplog.text
-    assert "Started POST /" in text and "Completed 200 OK /" in text
-    assert "Action 'submit' succeeded" in text and "Action 'submit' rejected" in text
+    assert "Started POST /selection" in text and "Completed 200 OK /selection" in text
+    assert "Action 'save_selection' succeeded" in text and "Action 'save_selection' rejected" in text

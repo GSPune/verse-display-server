@@ -47,7 +47,7 @@
         <h2 id="select-heading" class="{{ heading_class }}">Select Verse</h2>
 
         <div class="mx-auto mt-10 max-w-[390px] xl:mt-14">
-          <form method="POST" id="verse-form" class="space-y-8">
+          <form method="POST" action="{{ url_for('save_selection') }}" id="verse-form" class="space-y-8">
 
             <!-- Book -->
             <div>
@@ -118,10 +118,10 @@
 
             <!-- Actions -->
             <div class="flex justify-between">
-              <button type="submit" id="save-button" name="action" value="submit" class="{{ button_class }} min-w-[111px]">
+              <button type="submit" id="save-button" class="{{ button_class }} min-w-[111px]">
                 Save
               </button>
-              <button type="submit" name="action" value="clear" formnovalidate class="{{ button_class }} min-w-[111px] text-error">
+              <button type="submit" formaction="{{ url_for('clear_selection') }}" formnovalidate class="{{ button_class }} min-w-[111px] text-error">
                 Clear
               </button>
             </div>
@@ -412,23 +412,22 @@
       return queue;
     }
 
-    function sendAction(formData) {
-      const action = formData.get('action');
+    function sendChange(url, formData, {refillForm = false} = {}) {
       const submittedForm = formKey();
       return enqueue(async () => {
         try {
-          const state = await fetchState({method: 'POST', body: formData});
+          const state = await fetchState(url, {method: 'POST', body: formData});
           applyState(state);
           // Put a rejected verse choice back to the real one.
           if (state.error) renderPanel('expanded', state.panels.expanded);
           showMessage(state.message ?? '', state.error);
           // Show the saved values, unless something else was typed meanwhile.
-          if (['submit', 'clear'].includes(action) && !state.error && formKey() === submittedForm) {
+          if (refillForm && !state.error && formKey() === submittedForm) {
             fillForm(state.selection);
           }
           return !state.error;
         } catch (error) {
-          console.error(`Could not send ${action}:`, error);
+          console.error(`Could not send ${url}:`, error);
           renderPanel('expanded', panelHtml.expanded);
           showMessage('⚠️ Could not reach the server. Please try again.', true);
           return false;
@@ -443,7 +442,7 @@
       enqueue(async () => {
         refreshQueued = false;
         try {
-          const state = await fetchState();
+          const state = await fetchState({{ url_for('control') | tojson }});
           const changed = selectionKey(state.selection) !== shownSelection;
           applyState(state);
           if (!changed) return;
@@ -459,9 +458,9 @@
 
     document.addEventListener('submit', (event) => {
       event.preventDefault();
-      const formData = new FormData(event.target);
-      formData.set('action', event.submitter?.value ?? 'submit');
-      sendAction(formData);
+      const form = event.target;
+      const url = event.submitter?.getAttribute('formaction') ?? form.getAttribute('action');
+      sendChange(url, new FormData(form), {refillForm: form === verseForm});
     });
 
     // Choosing a specific verse.
@@ -472,10 +471,9 @@
       if (!option) return;
 
       const formData = new FormData();
-      formData.set('action', 'select_verse');
       formData.set('verse', option.dataset.verse);
       formData.set('verse_index', option.dataset.value);
-      if (await sendAction(formData)) {
+      if (await sendChange({{ url_for('select_verse') | tojson }}, formData)) {
         const status = document.getElementById('verse-selector-message');
         if (status) status.textContent = `✓ Selected verse ${option.dataset.verse}`;
       }
