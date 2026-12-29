@@ -131,6 +131,9 @@ def test_links_between_the_pages(new_page, server):
         control.get_by_role("link", name="Presentation Master").click()
     expect(popup.value.get_by_role("link", name="View Presentation")).to_be_visible()
     expect(popup.value.get_by_role("link", name="View Verse")).to_have_count(0)
+    with popup.value.expect_popup() as verses:
+        popup.value.get_by_role("link", name="Verse Master").click()
+    expect(verses.value.get_by_role("heading", name="Select Verse")).to_be_visible()
 
 
 def test_quick_clicks_all_count(master, display, server, tmp_path):
