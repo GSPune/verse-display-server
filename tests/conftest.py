@@ -2,7 +2,7 @@ import pytest
 
 import app as app_module
 import config
-from helpers import AS_STATE, LiveServer
+from helpers import AS_STATE, LiveServer, block_web_font
 
 
 # ---------- Server code, without a network ----------
@@ -90,8 +90,7 @@ def new_page(new_context):
     def open_page(url, **options):
         options = {"viewport": {"width": 1440, "height": 900}, "color_scheme": "light", **options}
         context = new_context(**options)
-        # The web font is optional. Blocking it keeps the tests offline.
-        context.route(lambda address: "//127.0.0.1:" not in address, lambda route: route.abort())
+        block_web_font(context)
         context.add_init_script(COUNT_CONNECTIONS)
         page = context.new_page()
         page.on("pageerror", lambda error: errors.append(f"{url}: {error}"))
