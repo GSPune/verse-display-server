@@ -1,0 +1,10 @@
+{# Addresses of page pictures. Add &size= for the length of the longest side in pixels. #}
+{% macro page_url(presentation, page) -%}
+{{ url_for("presentation_page", presentation_id=presentation.id, page=page, version=presentation.version) }}
+{%- endmacro %}
+
+{# The next and previous pages, separated by a space, so they can be loaded ahead of time. #}
+{% macro nearby_urls(presentation) -%}
+{% if presentation.page < presentation.page_count %}{{ page_url(presentation, presentation.page + 1) }}{% endif %}
+{% if presentation.page > 1 %}{{ page_url(presentation, presentation.page - 1) }}{% endif %}
+{%- endmacro %}

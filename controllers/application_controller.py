@@ -42,8 +42,9 @@ def render_control_page(message=None, error=False):
     )
 
 
-def perform_change(change):
-    """Run a change, tell every open page about it, and answer with the control page.
+def perform_change(change, subject="selection", load=selection_service.load_selection,
+                   render=render_control_page):
+    """Run a change, tell every open page about it, and answer with the page that made it.
 
     The change returns a message to show, or None. A ValueError means it was rejected.
     """
@@ -52,13 +53,14 @@ def perform_change(change):
         message = change()
     except ValueError as e:
         current_app.logger.warning("[request:%s] Action %r rejected: %s", g.request_id, action, e)
-        return render_control_page(f"⚠️ {e}", error=True)
+        return render(f"⚠️ {e}", error=True)
 
     current_app.logger.info(
-        "[request:%s] Action %r succeeded; selection=%s",
+        "[request:%s] Action %r succeeded; %s=%s",
         g.request_id,
         action,
-        selection_service.load_selection(),
+        subject,
+        load(),
     )
-    live_update_service.notify_selection_update(request.headers.get("X-Client-Id"))
-    return render_control_page(message)
+    live_update_service.notify_update(subject, request.headers.get("X-Client-Id"))
+    return render(message)

@@ -12,6 +12,7 @@ def app(tmp_path, monkeypatch):
     """The app module with its saved state in a temporary folder."""
     monkeypatch.setattr(config, "CACHE_PATH", str(tmp_path / "verse_cache.json"))
     monkeypatch.setattr(config, "HISTORY_PATH", str(tmp_path / "history.json"))
+    monkeypatch.setattr(config, "PRESENTATION_PATH", str(tmp_path / "presentation_data.json"))
     return app_module
 
 
@@ -23,7 +24,7 @@ def client(app):
 @pytest.fixture
 def act(client):
     """Send a change and return the state the control page receives."""
-    def send(path, **fields):
+    def send(path, /, **fields):
         response = client.post(path, data=fields, headers=AS_STATE)
         assert response.status_code == 200
         return response.json

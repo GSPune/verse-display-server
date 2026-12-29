@@ -1,4 +1,4 @@
-"""The pages shown on a projector or TV."""
+"""The verse pages shown on a projector or TV."""
 from flask import jsonify, render_template
 
 import config

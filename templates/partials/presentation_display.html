@@ -1,0 +1,6 @@
+{% from "partials/presentation_pages.html" import page_url, nearby_urls %}
+{% if presentation and not presentation.problem %}
+<img data-page-url="{{ page_url(presentation, presentation.page) }}" data-nearby-urls="{{ nearby_urls(presentation) }}"
+  alt="{{ presentation.name }}, page {{ presentation.page }} of {{ presentation.page_count }}" draggable="false"
+  class="h-full w-full select-none object-contain">
+{% endif %}

@@ -6,30 +6,14 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Verse Display Server</title>
 
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <!-- Loaded without blocking, so the page still renders at once when offline. -->
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap"
-    media="print" onload="this.media='all'" />
-  <link rel="stylesheet" href="{{ url_for('static', filename='app.css') }}" />
-  <script>
-    if (
-      localStorage.theme === 'dark' ||
-      (!('theme' in localStorage) &&
-        window.matchMedia('(prefers-color-scheme: dark)').matches)
-    ) {
-      document.documentElement.classList.add('dark');
-    } else {
-      document.documentElement.classList.remove('dark');
-    }
-  </script>
+  {% include "partials/theme_head.html" %}
 </head>
 
 <body class="neu-theme neu-text-embossed relative min-h-screen text-black font-inter dark:text-white
              px-4 pb-28 sm:px-8 lg:pb-12 transition-colors duration-200">
 
   {% from "partials/ui.html" import arrow, card_class, field_class, list_class, option_class, empty_class,
-    raised_class, button_class, status_class, heading_class %}
+    button_class, status_class, heading_class %}
 
   <header class="flex items-center justify-center py-8 lg:h-[122px] lg:px-20 lg:py-0">
     <h1 class="text-balance text-center text-[clamp(1rem,5.2vw,3rem)] font-bold lg:text-4xl 2xl:text-5xl">
@@ -146,12 +130,7 @@
     </section>
   </main>
 
-  <!-- Theme Toggle: top right on desktop, below the cards on phones -->
-  <button type="button" id="theme-toggle" aria-label="Toggle dark mode" title="Toggle dark mode" class="{{ raised_class }} neu-depth-6 absolute bottom-6 left-4 flex h-14 w-14 items-center justify-center
-           sm:left-8 lg:bottom-auto lg:left-auto lg:right-8 lg:top-9 lg:h-[50px] lg:w-[50px] 2xl:right-24">
-    <img src="{{ url_for('static', filename='sun.svg') }}" alt="" class="h-9 w-9 dark:hidden" />
-    <img src="{{ url_for('static', filename='moon.svg') }}" alt="" class="hidden h-7 dark:block" />
-  </button>
+  {% include "partials/theme_toggle.html" %}
 
   <script src="{{ url_for('static', filename='live.js') }}"></script>
   <script>
@@ -486,23 +465,6 @@
       const {historyBook, historyChapter, historyVerses} = tile.dataset;
       fillForm({book_en: historyBook, chapter: historyChapter, verses: historyVerses});
       verseForm.requestSubmit(document.getElementById('save-button'));
-    });
-
-    const toggleBtn = document.getElementById('theme-toggle');
-    const html = document.documentElement;
-
-    function setTheme(mode) {
-      if (mode === 'dark') {
-        html.classList.add('dark');
-        localStorage.theme = 'dark';
-      } else {
-        html.classList.remove('dark');
-        localStorage.theme = 'light';
-      }
-    }
-
-    toggleBtn.addEventListener('click', () => {
-      setTheme(html.classList.contains('dark') ? 'light' : 'dark');
     });
 
     // Every browser viewing the controls receives the same update event.

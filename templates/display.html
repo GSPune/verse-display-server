@@ -12,14 +12,7 @@
       style="left: 5vw; top: 0"
       title="Hold Alt or Option and drag anywhere to move this panel; drag any edge or corner to resize it">
 
-      <div class="resize-handle resize-handle-n" data-resize-handle="n"></div>
-      <div class="resize-handle resize-handle-ne" data-resize-handle="ne"></div>
-      <div class="resize-handle resize-handle-e" data-resize-handle="e"></div>
-      <div class="resize-handle resize-handle-se" data-resize-handle="se"></div>
-      <div class="resize-handle resize-handle-s" data-resize-handle="s"></div>
-      <div class="resize-handle resize-handle-sw" data-resize-handle="sw"></div>
-      <div class="resize-handle resize-handle-w" data-resize-handle="w"></div>
-      <div class="resize-handle resize-handle-nw" data-resize-handle="nw"></div>
+      {% include "partials/resize_handles.html" %}
 
       <div data-live-content class="contents">{% include "partials/display.html" %}</div>
     </div>

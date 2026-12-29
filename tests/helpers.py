@@ -25,6 +25,29 @@ def free_ports(count):
             item.close()
 
 
+def make_pdf(path, *pages):
+    """Write a PDF with pages of plain colour, each given as (width, height, "red green blue")."""
+    objects = ["<< /Type /Catalog /Pages 2 0 R >>", "<< /Type /Pages /Kids [{}] /Count {} >>".format(
+        " ".join(f"{3 + 2 * i} 0 R" for i in range(len(pages))), len(pages))]
+    for i, (width, height, colour) in enumerate(pages):
+        drawing = f"{colour} rg 0 0 {width} {height} re f"
+        objects += [
+            f"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 {width} {height}] /Contents {4 + 2 * i} 0 R >>",
+            f"<< /Length {len(drawing)} >>\nstream\n{drawing}\nendstream",
+        ]
+
+    content, offsets = "%PDF-1.4\n", []
+    for number, body in enumerate(objects, 1):
+        offsets.append(len(content))
+        content += f"{number} 0 obj\n{body}\nendobj\n"
+    size = len(objects) + 1
+    table = "".join(f"{offset:010} 00000 n \n" for offset in offsets)
+    content += (f"xref\n0 {size}\n0000000000 65535 f \n{table}"
+                f"trailer\n<< /Size {size} /Root 1 0 R >>\nstartxref\n{len(content)}\n%%EOF\n")
+    Path(path).write_bytes(content.encode())
+    return str(Path(path).resolve())
+
+
 def is_listening(port):
     with socket.socket() as item:
         item.settimeout(0.5)
@@ -85,17 +108,17 @@ class LiveServer:
         return self.log_path.read_text(encoding="utf-8", errors="replace")
 
     def reset(self):
-        """Forget the saved selection and history."""
-        for name in ("verse_cache.json", "history.json"):
+        """Forget the saved selection, history and presentations."""
+        for name in ("verse_cache.json", "history.json", "presentation_data.json"):
             (self.folder / name).unlink(missing_ok=True)
 
-    def state(self):
-        """Read the control page's state."""
-        request = urllib.request.Request(f"{self.url}/", headers=AS_STATE)
+    def state(self, path="/"):
+        """Read the state of a control page."""
+        request = urllib.request.Request(self.url + path, headers=AS_STATE)
         with urllib.request.urlopen(request, timeout=10) as response:
             return json.load(response)
 
-    def post(self, path, headers=None, **fields):
+    def post(self, path, /, headers=None, **fields):
         """Act like another device using the control page."""
         body = urllib.parse.urlencode(fields).encode()
         request = urllib.request.Request(self.url + path, body, {**AS_STATE, **(headers or {})})

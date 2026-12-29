@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Presentation Display</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='app.css') }}">
+</head>
+<body class="bg-black text-white min-h-screen overflow-hidden">
+    <!-- The panel can be any shape; the page inside always keeps its own proportions. -->
+    <div id="presentation-content"
+      class="presentation-panel fixed left-0 top-0 h-screen w-screen min-h-[16rem] min-w-[20rem] max-h-screen max-w-full {% if not presentation or presentation.problem %}hidden{% endif %}"
+      title="Hold Alt or Option and drag anywhere to move this panel; drag any edge or corner to resize it">
+
+      {% include "partials/resize_handles.html" %}
+
+      <div data-live-content class="contents">{% include "partials/presentation_display.html" %}</div>
+    </div>
+
+  <script src="{{ url_for('static', filename='live.js') }}"></script>
+  <script src="{{ url_for('static', filename='presentation.js') }}"></script>
+  <script>
+    const panel = document.getElementById('presentation-content');
+    let pictureSize = 0;
+    let nearbyPictures = [];
+
+    // Pictures come in steps of 640 pixels and only ever get larger, so resizing
+    // the panel seldom needs a new one.
+    function pictureAddress(url) {
+      const longestSide = Math.max(
+        panel.clientWidth || window.innerWidth,
+        panel.clientHeight || window.innerHeight,
+      ) * window.devicePixelRatio;
+      pictureSize = Math.max(pictureSize, Math.min(Math.ceil(longestSide / 640) * 640, 3840));
+      return `${url}&size=${pictureSize}`;
+    }
+
+    function waitForPicture(picture) {
+      return Promise.race([
+        picture.decode(),
+        new Promise((_, reject) => setTimeout(reject, 10000, new Error('The page took too long to load'))),
+      ]);
+    }
+
+    // Swap in the page's picture only once it can be drawn, so the screen never goes blank.
+    async function showPicture(content) {
+      const page = content.querySelector('[data-page-url]');
+      if (!page) return;
+      const address = pictureAddress(page.dataset.pageUrl);
+      if (page.getAttribute('src') === address) return;
+
+      const loaded = page.cloneNode();
+      loaded.src = address;
+      await waitForPicture(loaded);
+      page.replaceWith(loaded);
+
+      nearbyPictures = loaded.dataset.nearbyUrls.split(/\s+/).filter(Boolean).map((url) => {
+        const picture = new Image();
+        picture.src = pictureAddress(url);
+        return picture;
+      });
+    }
+
+    const showCurrentPicture = () => showPicture(panel)
+      .catch(error => console.error('Could not load the page:', error));
+
+    let resizeTimer;
+    new ResizeObserver(() => {
+      clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(showCurrentPicture, 200);
+    }).observe(panel);
+
+    showCurrentPicture();
+    setupPresentation({
+      panel,
+      layoutStorageKey: 'presentation-display-layout-v1',
+      websocketPort: {{ websocket_port }},
+      updateType: 'presentation_updated',
+      prepareContent: showPicture,
+      fillsScreen: true,
+    });
+  </script>
+</body>
+</html>

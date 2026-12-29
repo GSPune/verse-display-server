@@ -6,7 +6,7 @@ import pytest
 import config
 from helpers import AS_STATE
 
-PAGES = ["/", "/display", "/expanded"]
+PAGES = ["/", "/display", "/expanded", "/presentation", "/presentation/display"]
 
 
 def button(markup, name):
@@ -103,6 +103,7 @@ def test_unknown_page(client):
 
 @pytest.mark.parametrize("path", [
     "/selection", "/selection/clear", "/selection/previous", "/selection/next", "/selection/verse", "/history/clear",
+    "/presentation/reopen", "/presentation/previous", "/presentation/next",
 ])
 def test_opening_the_address_of_a_change_does_nothing(client, save, path):
     save()
