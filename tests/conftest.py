@@ -12,6 +12,7 @@ def app(tmp_path, monkeypatch):
     """The app module with its saved state in a temporary folder."""
     monkeypatch.setattr(config, "CACHE_PATH", str(tmp_path / "verse_cache.json"))
     monkeypatch.setattr(config, "HISTORY_PATH", str(tmp_path / "history.json"))
+    monkeypatch.setattr(config, "PRESENTATION_PATH", str(tmp_path / "presentation_data.json"))
     return app_module
 
 
@@ -23,7 +24,7 @@ def client(app):
 @pytest.fixture
 def act(client):
     """Send a change and return the state the control page receives."""
-    def send(path, **fields):
+    def send(path, /, **fields):
         response = client.post(path, data=fields, headers=AS_STATE)
         assert response.status_code == 200
         return response.json
@@ -83,17 +84,17 @@ COUNT_CONNECTIONS = """
 
 @pytest.fixture
 def new_page(new_context):
-    """Open pages in separate browsers, and fail on any script error."""
+    """Open pages in separate browsers, and fail on any script error or request to the internet."""
     errors = []
 
     def open_page(url, **options):
         options = {"viewport": {"width": 1440, "height": 900}, "color_scheme": "light", **options}
         context = new_context(**options)
-        # The web font is optional. Blocking it keeps the tests offline.
-        context.route(lambda address: "//127.0.0.1:" not in address, lambda route: route.abort())
         context.add_init_script(COUNT_CONNECTIONS)
         page = context.new_page()
         page.on("pageerror", lambda error: errors.append(f"{url}: {error}"))
+        page.on("request", lambda request: request.url.startswith("http") and "//127.0.0.1:" not in request.url
+                and errors.append(f"{url} asked the internet for {request.url}"))
         page.goto(url)
         page.wait_for_function("window.liveConnections > 0")
         return page

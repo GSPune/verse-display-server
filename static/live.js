@@ -1,4 +1,4 @@
-// Live updates shared by the control page and both presentation pages.
+// Live updates shared by every page.
 
 // Identifies this page to the server, so it can skip the broadcast for a change
 // it made itself. crypto.randomUUID() is unavailable over plain HTTP on a LAN.
@@ -17,9 +17,10 @@ async function fetchState(url = window.location.pathname, options = {}) {
   return response.json();
 }
 
-// Call onUpdate whenever the selection may have changed. Pages stay open for
-// hours, so reconnect after a server restart or a phone waking from sleep.
-function connectLiveUpdates(port, onUpdate) {
+// Call onUpdate whenever the selection, or whatever else updateType names, may
+// have changed. Pages stay open for hours, so reconnect after a server restart or
+// a phone waking from sleep.
+function connectLiveUpdates(port, onUpdate, updateType = 'selection_updated') {
   const protocol = window.location.protocol === 'https:' ? 'wss' : 'ws';
   let socket;
   let retryTimer;
@@ -35,7 +36,7 @@ function connectLiveUpdates(port, onUpdate) {
     });
     socket.addEventListener('message', (event) => {
       const update = JSON.parse(event.data);
-      if (update.type === 'selection_updated' && update.source !== clientId) onUpdate();
+      if (update.type === updateType && update.source !== clientId) onUpdate();
     });
     socket.addEventListener('close', () => {
       retryTimer = setTimeout(connect, retryDelay);

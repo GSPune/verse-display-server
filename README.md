@@ -15,6 +15,7 @@ Verse Display Server runs on one computer. Every open page stays in sync: save a
 - [Open the app](#open-the-app)
 - [Using the control page](#using-the-control-page)
 - [Presentation pages](#presentation-pages)
+- [Presenting a PDF](#presenting-a-pdf)
 - [Configuration](#configuration)
 - [Troubleshooting](#troubleshooting)
 - [How live updates work](#how-live-updates-work)
@@ -28,6 +29,7 @@ Verse Display Server runs on one computer. Every open page stays in sync: save a
 - **Quick selection:** search for a book and chapter, then enter single verses, lists, or ranges.
 - **History:** bring back any of the last five selections with one click.
 - **Verse by verse:** step through a selection with Prev and Next, or jump straight to a verse.
+- **PDF presentations:** open a PDF, step through its pages, and pick up where you left off.
 - **Live sync:** every control page and screen updates in place, and reconnects by itself after a dropped connection.
 - **Adjustable screens:** move and resize the verse panel in the browser; the text shrinks to fit.
 - **Phone friendly:** the control page works on phones and desktops, in light and dark mode.
@@ -45,7 +47,7 @@ Install [Python 3.10 or newer](https://www.python.org/downloads/) once. On Windo
 
 Keep the file inside the project folder. On Windows, `init.bat` does the same job if `init.exe` is blocked. The first run needs internet: it creates a Python virtual environment and installs the dependencies. Later runs skip that and work offline. Each run starts both the Flask app and its companion WebSocket server.
 
-When the window says **Ready!**, open [http://localhost:5050](http://localhost:5050).
+When the window says **Ready!**, open [http://localhost:5050](http://localhost:5050). The window also shows the address of the [Presentation Master](#presenting-a-pdf).
 
 If the project was downloaded as a ZIP, the system may warn about the file the first time because it is not signed:
 
@@ -67,6 +69,8 @@ Press `Ctrl+C` in the window that is running the server, or close the window.
 | Control page | [http://localhost:5050/](http://localhost:5050/) | Choose, clear, and step through verses. |
 | Reference display | [http://localhost:5050/display](http://localhost:5050/display) | Shows the reference in large text. |
 | Expanded view | [http://localhost:5050/expanded](http://localhost:5050/expanded) | Shows the current verse in Hindi and English. |
+| Presentation Master | [http://localhost:5050/presentation](http://localhost:5050/presentation) | Choose a PDF and step through its pages. |
+| Presentation Display | [http://localhost:5050/presentation/display](http://localhost:5050/presentation/display) | Shows the current PDF page. |
 
 ### Use other devices
 
@@ -105,7 +109,7 @@ You can enter single verses, lists, and ranges:
 
 A number above the chapter's last verse is lowered to the last verse.
 
-**View Verse** opens the reference display in a new tab, and **View Expanded Verse** opens the expanded view.
+**View Verse** opens the reference display in a new tab, and **View Expanded Verse** opens the expanded view. **Presentation Master** opens the page for [presenting a PDF](#presenting-a-pdf).
 
 ### Step through verses
 
@@ -155,6 +159,28 @@ Everything on a presentation page sits in one panel that you can fit to your scr
 
 If the text no longer fits, it shrinks until it does. Each browser remembers the panel's size and position, separately for the two pages.
 
+## Presenting a PDF
+
+![Presentation Master with history, a page preview, and page controls](./screenshots/presentation-master.png)
+
+1. On the computer that runs the server, open the [Presentation Master](http://localhost:5050/presentation) and select **Choose PDF**.
+2. Select **View Presentation** and move the new window to the projector or TV, or open its address on another device.
+3. Use **Prev** and **Next** to change pages. The preview and every open display follow.
+
+<img src="./screenshots/presentation-files.png" alt="Choosing a PDF from a folder" width="520">
+
+![Presentation Display showing a PDF page](./screenshots/presentation-display.png)
+
+**History** lists the last five PDFs, newest first. Select one to open it at the page it was last on. The PDFs are read from where they are stored, so keep them there; a file that has been moved or deleted must be chosen again.
+
+**Clear Presentation** blanks every Presentation Display and keeps the history. **Clear History** empties the list and leaves the current PDF on screen.
+
+The Presentation Display has the same movable, resizable panel as the verse pages. It fills the window until you resize it. The page inside always keeps its proportions and stays centred, whatever the shape of the panel.
+
+![Presentation Display with the green panel outline showing](./screenshots/presentation-adjusting.png)
+
+Other devices can change pages and open PDFs from the history, but only the computer that runs the server, using a `localhost` address, can look through its folders. The app has no sign-in, so this keeps your files private from others on the network.
+
 ## Configuration
 
 The following environment variables are optional:
@@ -181,7 +207,7 @@ init.bat
 
 Then open `http://localhost:8080`. The pages find the WebSocket port by themselves.
 
-To keep more than five history entries, raise `HISTORY_LIMIT` in `config.py`.
+To keep more than five history entries, raise `HISTORY_LIMIT` in `config.py`. `PRESENTATION_HISTORY_LIMIT` does the same for PDFs.
 
 ## Troubleshooting
 
@@ -211,6 +237,7 @@ Clear the site data for the app in that browser, or run these in its developer c
 ```javascript
 localStorage.removeItem('expanded-verse-layout-v2');
 localStorage.removeItem('verse-display-layout-v1');
+localStorage.removeItem('presentation-display-layout-v1');
 ```
 
 ### Read the server log
@@ -235,7 +262,9 @@ Flask serves the pages, and a [`websockets`](https://websockets.readthedocs.io/)
 
 If the connection drops, for example when a phone sleeps or the server restarts, the page reconnects on its own and catches up. If you are part-way through filling in the form, a change from another device updates everything except what you have typed.
 
-The current selection and history are stored in `tmp/`, so they survive a restart.
+PDF presentations work the same way, with their own `presentation_updated` event and `tmp/presentation_data.json`, so verses and presentations never refresh each other's pages. The server draws each PDF page as a picture with [`pypdfium2`](https://pypdfium2.readthedocs.io/), and the display loads only the current page and the ones on either side.
+
+The current selection, presentation, and history are stored in `tmp/`, so they survive a restart.
 
 ## Development
 
@@ -258,6 +287,11 @@ The code is laid out like a small Rails app. Each change a page can make has its
 | `POST /selection/previous`, `POST /selection/next` | Step through the verses. |
 | `POST /selection/verse` | Jump to a verse. |
 | `POST /history/clear` | Clear the history. |
+| `POST /presentation` | Open a PDF. |
+| `POST /presentation/reopen` | Open a PDF from the history. |
+| `POST /presentation/previous`, `POST /presentation/next` | Step through the pages. |
+| `POST /presentation/clear` | Clear the current presentation. |
+| `POST /presentation/history/clear` | Clear the PDF history. |
 
 To add one, put the logic in a service, call it from a controller through `perform_change`, which also updates every open page, and list its address in `routes.py`.
 
@@ -270,7 +304,7 @@ To add one, put the logic in a service, call it from a controller through `perfo
 
 The first run needs internet: it sets up a separate `venv-test` folder and downloads a test browser. The tests keep their data in temporary folders and use free ports, so they do not touch your saved verses or a running server.
 
-They cover the Bible data, saving and stepping through verses, history, live updates, the start scripts for your system, and all three pages in a real browser.
+They cover the Bible data, saving and stepping through verses, history, live updates, the start scripts for your system, PDF presentations, and every page in a real browser.
 
 Anything you add is passed to [pytest](https://docs.pytest.org/):
 
@@ -325,16 +359,19 @@ python -m ziglang cc -target x86_64-windows-gnu -Os -s -o init.exe launcher/init
 | `app.py` | Creates the app and starts both servers. |
 | `routes.py` | Every address and the controller action that answers it. |
 | `controllers/` | Read the request, call a service, and render the response. |
-| `services/` | Verse lookup, the current selection, history, state files, and live updates. |
+| `services/` | Verse lookup, the current selection, history, PDF presentations, state files, and live updates. |
 | `config.py` | Settings and file locations. |
 | `request_logging.py` | Logs each request. |
 | `templates/index.html` | Control interface for saving and navigating selections. |
 | `templates/display.html` | Reference-only presentation view and panel controls. |
 | `templates/expanded.html` | Bilingual verse presentation view and panel controls. |
+| `templates/presentation_master.html` | Control interface for PDF presentations. |
+| `templates/presentation_display.html` | PDF page view and panel controls. |
 | `templates/partials/` | The parts of each page that update in place. |
-| `static/live.js` | Live-update connection shared by all three pages. |
-| `static/presentation.js` | Panel moving, resizing, and text fitting for both presentation views. |
+| `static/live.js` | Live-update connection shared by every page. |
+| `static/presentation.js` | Panel moving, resizing, and text fitting for the verse and PDF displays. |
 | `static/app.css` | Built stylesheet. Do not edit it by hand. |
+| `static/fonts/` | The [Inter](https://rsms.me/inter/) font and its licence. |
 | `styles/app.css`, `tailwind.config.js` | Stylesheet source and Tailwind settings. |
 | `books.json` | English and Hindi Bible-book names. |
 | `bibles/NASB.sqlite` | English NASB Bible database. |
@@ -346,6 +383,7 @@ python -m ziglang cc -target x86_64-windows-gnu -Os -s -o init.exe launcher/init
 | `test_suite.sh`, `test_suite.bat`, `test_suite.ps1` | Run the tests on each system. |
 | `.github/workflows/tests.yml` | Runs the tests on every pull request. |
 | `tmp/verse_cache.json`, `tmp/history.json` | Current selection and history, created at runtime. |
+| `tmp/presentation_data.json` | Current presentation and PDF history, created at runtime. |
 | `screenshots/` | Images used in this README. |
 
 ## Network and remote access

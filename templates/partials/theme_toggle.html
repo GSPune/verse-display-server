@@ -1,0 +1,26 @@
+{% from "partials/ui.html" import raised_class %}
+  <!-- Theme Toggle: top right on desktop, below the cards on phones -->
+  <button type="button" id="theme-toggle" aria-label="Toggle dark mode" title="Toggle dark mode" class="{{ raised_class }} neu-depth-6 absolute bottom-6 left-4 flex h-14 w-14 items-center justify-center
+           sm:left-8 lg:bottom-auto lg:left-auto lg:right-8 lg:top-9 lg:h-[50px] lg:w-[50px] 2xl:right-24">
+    <img src="{{ url_for('static', filename='sun.svg') }}" alt="" class="h-9 w-9 dark:hidden" />
+    <img src="{{ url_for('static', filename='moon.svg') }}" alt="" class="hidden h-7 dark:block" />
+  </button>
+
+  <script>
+    const toggleBtn = document.getElementById('theme-toggle');
+    const html = document.documentElement;
+
+    function setTheme(mode) {
+      if (mode === 'dark') {
+        html.classList.add('dark');
+        localStorage.theme = 'dark';
+      } else {
+        html.classList.remove('dark');
+        localStorage.theme = 'light';
+      }
+    }
+
+    toggleBtn.addEventListener('click', () => {
+      setTheme(html.classList.contains('dark') ? 'light' : 'dark');
+    });
+  </script>

@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Presentation Master</title>
+
+  {% include "partials/theme_head.html" %}
+</head>
+
+<body class="neu-theme neu-text-embossed relative min-h-screen text-black font-inter dark:text-white
+             px-4 pb-28 sm:px-8 lg:pb-12 transition-colors duration-200">
+
+  {% from "partials/ui.html" import card_class, button_class, status_class, heading_class %}
+
+  <header class="flex items-center justify-center py-8 lg:h-[122px] lg:px-20 lg:py-0">
+    <h1 class="text-balance text-center text-[clamp(1rem,5.2vw,3rem)] font-bold lg:text-4xl 2xl:text-5xl">
+      Presentation Control Panel
+    </h1>
+  </header>
+
+  <main class="mx-auto grid max-w-xl grid-cols-1 gap-10 xl:max-w-[1820px] xl:min-h-[calc(100vh-170px)]
+               xl:grid-cols-[minmax(0,471fr)_minmax(0,1307fr)] 2xl:gap-14">
+
+    <div class="{{ card_class }} flex flex-col px-5 py-10 sm:px-8 xl:flex-row xl:px-0 xl:py-12">
+
+      <!-- Select Presentation -->
+      <section class="min-w-0 flex-1 xl:px-8" aria-labelledby="select-heading">
+        <h2 id="select-heading" class="{{ heading_class }}">Select Presentation</h2>
+
+        <div class="mx-auto mt-10 max-w-[390px] xl:mt-14">
+          <div class="flex flex-col items-center gap-8">
+            {% if can_choose_files %}
+            <button type="button" id="choose-button" class="{{ button_class }} w-full max-w-[276px]">Choose PDF</button>
+            {% else %}
+            <p class="text-center">
+              To choose a new PDF, open this page at localhost on the computer that runs the server.
+              PDFs in the history can be opened from here.
+            </p>
+            {% endif %}
+            <a href="{{ url_for('presentation_display') }}" target="_blank" class="{{ button_class }} w-full max-w-[276px]">View Presentation</a>
+          </div>
+
+          <p id="message" class="{{ status_class }} mt-8 break-words data-[error]:text-error"
+            role="status" {% if error %}data-error{% endif %}>{{ message or "" }}</p>
+        </div>
+
+        <div class="mt-8 flex justify-center">
+          <a href="/" target="_blank" class="{{ button_class }} w-full max-w-[276px]">Verse Master</a>
+        </div>
+      </section>
+
+      <!-- Presentation Controls -->
+      <div id="current-panel" class="contents">{% include "partials/presentation_controls.html" %}</div>
+    </div>
+
+    <!-- History -->
+    <section class="{{ card_class }} px-5 py-10 sm:px-8 xl:order-first xl:px-5 xl:py-12 2xl:px-9" aria-labelledby="history-heading">
+      <h2 id="history-heading" class="{{ heading_class }}">History</h2>
+
+      <div id="history-panel">{% include "partials/presentation_history.html" %}</div>
+    </section>
+  </main>
+
+  {% if can_choose_files %}
+  <!-- File picker -->
+  <dialog id="file-dialog" aria-labelledby="file-heading" class="m-auto w-[min(92vw,42rem)] rounded-[40px] p-6 text-black
+           neu-flat neu-depth-2 backdrop:bg-black/60 dark:text-white sm:p-8">
+    <h2 id="file-heading" class="mb-6 text-center text-2xl font-semibold">Choose a PDF</h2>
+    <div id="file-list"></div>
+    <div class="mt-6 flex justify-end">
+      <button type="button" id="cancel-button" class="{{ button_class }} min-w-[111px]">Cancel</button>
+    </div>
+  </dialog>
+  {% endif %}
+
+  {% include "partials/theme_toggle.html" %}
+
+  <script src="{{ url_for('static', filename='live.js') }}"></script>
+  <script>
+    const messageLine = document.getElementById('message');
+    const panels = Object.fromEntries(['current', 'history']
+      .map(name => [name, document.getElementById(`${name}-panel`)]));
+    const panelHtml = {};
+    let nearbyPreviews = [];
+
+    function showMessage(text, isError = false) {
+      messageLine.textContent = text;
+      messageLine.toggleAttribute('data-error', isError);
+    }
+
+    // Load the pages on either side, so the preview changes at once.
+    function loadNearbyPreviews() {
+      const urls = document.getElementById('page-preview')?.dataset.nearbyUrls ?? '';
+      nearbyPreviews = urls.split(/\s+/).filter(Boolean).map((url) => {
+        const picture = new Image();
+        picture.src = `${url}&size=1280`;
+        return picture;
+      });
+    }
+
+    function applyState(state) {
+      for (const [name, markup] of Object.entries(state.panels)) {
+        if (panelHtml[name] === markup) continue;
+        const panel = panels[name];
+        const focusedButton = panel.contains(document.activeElement) ? document.activeElement.id : null;
+        panelHtml[name] = markup;
+        panel.innerHTML = markup;
+        if (focusedButton) document.getElementById(focusedButton)?.focus({preventScroll: true});
+        if (name === 'current') loadNearbyPreviews();
+      }
+    }
+
+    // Requests run one at a time, so quick taps on Next all count and an older
+    // response can never overwrite a newer one.
+    let queue = Promise.resolve();
+    function enqueue(task) {
+      queue = queue.then(task);
+      return queue;
+    }
+
+    function sendChange(url, formData) {
+      return enqueue(async () => {
+        try {
+          const state = await fetchState(url, {method: 'POST', body: formData});
+          applyState(state);
+          showMessage(state.message ?? '', state.error);
+        } catch (error) {
+          console.error(`Could not send ${url}:`, error);
+          showMessage('⚠️ Could not reach the server. Please try again.', true);
+        }
+      });
+    }
+
+    let refreshQueued = false;
+    function refresh() {
+      if (refreshQueued) return;
+      refreshQueued = true;
+      enqueue(async () => {
+        refreshQueued = false;
+        try {
+          applyState(await fetchState());
+        } catch (error) {
+          console.error('Could not refresh:', error);
+        }
+      });
+    }
+
+    document.addEventListener('submit', (event) => {
+      event.preventDefault();
+      const url = event.submitter?.getAttribute('formaction') ?? event.target.getAttribute('action');
+      sendChange(url, new FormData(event.target, event.submitter));
+    });
+
+    // ---------- File picker ----------
+
+    const fileDialog = document.getElementById('file-dialog');
+    const fileList = document.getElementById('file-list');
+
+    function openFolder(folder = '') {
+      return enqueue(async () => {
+        try {
+          const address = {{ url_for('presentation_files') | tojson }};
+          const {html} = await fetchState(`${address}?folder=${encodeURIComponent(folder)}`);
+          fileList.innerHTML = html;
+          if (!fileDialog.open) fileDialog.showModal();
+          fileList.querySelector('button')?.focus();
+        } catch (error) {
+          console.error('Could not list the folder:', error);
+          fileDialog.close();
+          showMessage('⚠️ Could not reach the server. Please try again.', true);
+        }
+      });
+    }
+
+    if (fileDialog) {
+      document.getElementById('choose-button').addEventListener('click', () => openFolder());
+      document.getElementById('cancel-button').addEventListener('click', () => fileDialog.close());
+      fileList.addEventListener('click', (event) => {
+        const item = event.target.closest('button');
+        if (!item) return;
+        if (item.dataset.folder) {
+          openFolder(item.dataset.folder);
+          return;
+        }
+        const formData = new FormData();
+        formData.set('path', item.dataset.file);
+        fileDialog.close();
+        sendChange({{ url_for('open_presentation') | tojson }}, formData);
+      });
+    }
+
+    // Every browser viewing the controls receives the same update event.
+    connectLiveUpdates({{ websocket_port }}, refresh, 'presentation_updated');
+  </script>
+
+</body>
+
+</html>

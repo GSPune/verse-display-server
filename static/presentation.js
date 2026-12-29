@@ -1,5 +1,9 @@
-// Movable, resizable, self-fitting verse panel shared by /display and /expanded.
-function setupPresentation({panel, layoutStorageKey, websocketPort}) {
+// Movable, resizable panel shared by /display, /expanded and /presentation/display.
+// prepareContent can finish loading new content before it replaces the old. A panel
+// that fillsScreen follows the window's size until someone resizes it.
+function setupPresentation({
+  panel, layoutStorageKey, websocketPort, updateType, prepareContent, fillsScreen = false,
+}) {
   const resizeHandles = panel.querySelectorAll('[data-resize-handle]');
   const liveContent = panel.querySelector('[data-live-content]');
   const isHidden = () => panel.classList.contains('hidden');
@@ -17,7 +21,7 @@ function setupPresentation({panel, layoutStorageKey, websocketPort}) {
 
   function savePanelLayout() {
     // A hidden panel measures 0x0; never store that as the layout.
-    if (isHidden()) return;
+    if (isHidden() || (fillsScreen && !panel.style.width)) return;
     localStorage.setItem(layoutStorageKey, JSON.stringify({
       left: panel.offsetLeft,
       top: panel.offsetTop,
@@ -199,26 +203,29 @@ function setupPresentation({panel, layoutStorageKey, websocketPort}) {
   scheduleTextFit();
   restorePanelLayout();
 
-  // Swap in the new verse without reloading, keeping the panel where it is.
+  // Swap in the new content without reloading, keeping the panel where it is.
   async function refresh() {
     try {
       const {html} = await fetchState();
       if (html === liveHtml) return;
+      const content = document.createElement('div');
+      content.innerHTML = html;
+      await prepareContent?.(content);
       liveHtml = html;
       const wasHidden = isHidden();
-      liveContent.innerHTML = html;
+      liveContent.replaceChildren(...content.childNodes);
       panel.classList.toggle('hidden', !html.trim());
       if (wasHidden && !isHidden()) restorePanelLayout();
       fitTextToPanel();
     } catch (error) {
-      console.error('Could not refresh the verse:', error);
+      console.error('Could not refresh:', error);
     }
   }
 
   // One request at a time; the last one always sees the latest selection.
   let liveHtml = null;
   let queue = Promise.resolve();
-  connectLiveUpdates(websocketPort, () => { queue = queue.then(refresh); });
+  connectLiveUpdates(websocketPort, () => { queue = queue.then(refresh); }, updateType);
 
   window.addEventListener('keydown', (event) => {
     if (event.key === 'Alt') setPanelAdjustmentHighlight(true);

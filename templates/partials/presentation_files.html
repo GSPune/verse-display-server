@@ -1,0 +1,29 @@
+{% from "partials/ui.html" import button_class, option_class %}
+{% macro row(kind, item, icon) %}
+<li>
+  <button type="button" data-{{ kind }}="{{ item.path }}" class="{{ option_class }} flex w-full gap-3 text-left focus-visible:neu-focus"
+    aria-selected="false">
+    <span aria-hidden="true">{{ icon }}</span>
+    <span class="min-w-0 break-words">{{ item.name }}</span>
+  </button>
+</li>
+{% endmacro %}
+{% if problem %}
+<p class="mb-4 text-center text-sm font-semibold text-error" role="alert">⚠️ {{ problem }}</p>
+{% endif %}
+<div class="flex flex-wrap gap-3">
+  {% if listing.parent %}
+  <button type="button" data-folder="{{ listing.parent }}" class="{{ button_class }}">↑ Up</button>
+  {% endif %}
+  {% for place in listing.places %}
+  <button type="button" data-folder="{{ place.path }}" class="{{ button_class }}">{{ place.name }}</button>
+  {% endfor %}
+</div>
+<p id="folder-path" class="mt-5 break-all text-sm font-semibold">{{ listing.path }}</p>
+<ul class="mt-3 h-[45vh] space-y-1 overflow-y-auto rounded-3xl p-3 neu-pressed neu-depth-4">
+  {% for item in listing.folders %}{{ row("folder", item, "📁") }}{% endfor %}
+  {% for item in listing.files %}{{ row("file", item, "📄") }}{% endfor %}
+  {% if not listing.folders and not listing.files %}
+  <li class="px-4 py-2 text-sm">No folders or PDFs here.</li>
+  {% endif %}
+</ul>

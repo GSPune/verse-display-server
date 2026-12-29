@@ -1,0 +1,45 @@
+{% from "partials/ui.html" import button_class, heading_class %}
+{% from "partials/presentation_pages.html" import page_url, nearby_urls %}
+{% if presentation %}
+<div class="my-12 h-1.5 neu-pressed neu-depth-2 xl:my-4 xl:h-auto xl:w-1.5"
+  aria-hidden="true"></div>
+
+<section class="flex min-w-0 flex-1 flex-col xl:px-8" aria-labelledby="controls-heading">
+  <h2 id="controls-heading" class="{{ heading_class }}">Presentation Controls</h2>
+
+  <p class="mt-10 break-words text-center font-semibold" title="{{ presentation.path }}">{{ presentation.name }}</p>
+
+  {% if presentation.problem %}
+  <p class="mt-6 rounded-3xl px-4 py-4 text-center font-semibold text-error neu-flat neu-depth-6">
+    ⚠️ {{ presentation.problem }}
+  </p>
+  {% else %}
+  <div class="mt-6 aspect-video w-full rounded-[32px] p-5 neu-pressed">
+    <img id="page-preview" src="{{ page_url(presentation, presentation.page) }}&amp;size=1280"
+      data-nearby-urls="{{ nearby_urls(presentation) }}"
+      alt="Preview of page {{ presentation.page }}" class="h-full w-full object-contain" />
+  </div>
+  {% endif %}
+
+  <form method="POST" class="mt-10">
+    <div class="mx-auto flex max-w-[460px] items-center justify-between gap-2">
+      <button type="submit" id="prev-button" formaction="{{ url_for('previous_page') }}" aria-label="Previous page"
+        {% if presentation.problem or presentation.page <= 1 %}disabled{% endif %}
+        class="{{ button_class }} sm:min-w-[111px]">&lt;&lt; Prev</button>
+
+      <div class="flex h-[103px] max-w-[159px] flex-1 flex-col items-center justify-center rounded-[32px] neu-pressed">
+        <p id="current-page-value" class="text-4xl font-bold">{{ presentation.page }}</p>
+        <p id="page-count" class="font-semibold">of {{ presentation.page_count }}</p>
+      </div>
+
+      <button type="submit" id="next-button" formaction="{{ url_for('next_page') }}" aria-label="Next page"
+        {% if presentation.problem or presentation.page >= presentation.page_count %}disabled{% endif %}
+        class="{{ button_class }} sm:min-w-[111px]">Next &gt;&gt;</button>
+    </div>
+  </form>
+
+  <form method="POST" action="{{ url_for('clear_presentation') }}" class="mt-10 flex justify-center">
+    <button type="submit" id="clear-button" class="{{ button_class }} w-full max-w-[276px] text-error">Clear Presentation</button>
+  </form>
+</section>
+{% endif %}

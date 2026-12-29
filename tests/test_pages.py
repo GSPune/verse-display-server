@@ -6,7 +6,7 @@ import pytest
 import config
 from helpers import AS_STATE
 
-PAGES = ["/", "/display", "/expanded"]
+PAGES = ["/", "/display", "/expanded", "/presentation", "/presentation/display"]
 
 
 def button(markup, name):
@@ -26,7 +26,7 @@ def test_pages_load(client, save, path, has_selection):
 @pytest.mark.parametrize("path", PAGES)
 def test_pages_use_only_local_scripts_and_styles(client, path):
     page = client.get(path).text
-    assert not re.search(r'<script[^>]+src="https?:', page)
+    assert not re.search(r'(?:src|href)="(?:https?:)?//', page)
     files = re.findall(r'(?:src|href)="(/static/[^"]+)"', page)
     assert "/static/app.css" in files and "/static/live.js" in files
     for file in files:
@@ -103,6 +103,8 @@ def test_unknown_page(client):
 
 @pytest.mark.parametrize("path", [
     "/selection", "/selection/clear", "/selection/previous", "/selection/next", "/selection/verse", "/history/clear",
+    "/presentation/reopen", "/presentation/previous", "/presentation/next",
+    "/presentation/clear", "/presentation/history/clear",
 ])
 def test_opening_the_address_of_a_change_does_nothing(client, save, path):
     save()
@@ -118,3 +120,11 @@ def test_requests_and_actions_are_logged(client, save, caplog):
     text = caplog.text
     assert "Started POST /selection" in text and "Completed 200 OK /selection" in text
     assert "Action 'save_selection' succeeded" in text and "Action 'save_selection' rejected" in text
+
+
+def test_the_font_comes_with_the_app(client):
+    styles = client.get("/static/app.css").text
+    fonts = re.findall(r"url\([\"']?([^)\"']+)", styles)
+    assert len(fonts) == 2
+    for font in fonts:
+        assert client.get(f"/static/{font}").data.startswith(b"wOF2"), font

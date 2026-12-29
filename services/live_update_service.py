@@ -15,7 +15,7 @@ websocket_clients = set()
 
 
 async def websocket_handler(websocket):
-    """Keep a connected browser available for selection-change broadcasts."""
+    """Keep a connected browser available for change broadcasts."""
     websocket_clients.add(websocket)
     logger.info(
         "[websocket] Connected client=%s active_clients=%s",
@@ -33,15 +33,18 @@ async def websocket_handler(websocket):
         )
 
 
-async def broadcast_selection_update(source):
-    """Tell every open interface to refresh; source is the page that made the change."""
+async def broadcast_update(subject, source):
+    """Tell every open page that a "selection" or "presentation" changed.
+
+    Pages refresh only for the subject they show; source is the page that made the change.
+    """
     if not websocket_clients:
         logger.info("[websocket] No clients to notify")
         return
 
-    message = json.dumps({"type": "selection_updated", "source": source})
+    message = json.dumps({"type": f"{subject}_updated", "source": source})
     clients = tuple(websocket_clients)
-    logger.info("[websocket] Broadcasting selection update to %s client(s)", len(clients))
+    logger.info("[websocket] Broadcasting %s update to %s client(s)", subject, len(clients))
     results = await asyncio.gather(
         *(client.send(message) for client in clients),
         return_exceptions=True,
@@ -52,13 +55,13 @@ async def broadcast_selection_update(source):
             logger.warning("[websocket] Dropped client after send failure: %s", result)
 
 
-def notify_selection_update(source=None):
+def notify_update(subject, source=None):
     """Schedule a browser update from Flask's request thread."""
     if websocket_loop and websocket_loop.is_running():
-        logger.info("[websocket] Scheduling selection update")
-        asyncio.run_coroutine_threadsafe(broadcast_selection_update(source), websocket_loop)
+        logger.info("[websocket] Scheduling %s update", subject)
+        asyncio.run_coroutine_threadsafe(broadcast_update(subject, source), websocket_loop)
     else:
-        logger.warning("[websocket] Selection changed before the WebSocket server was ready")
+        logger.warning("[websocket] %s changed before the WebSocket server was ready", subject.capitalize())
 
 
 def run_websocket_server():

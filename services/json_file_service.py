@@ -9,7 +9,7 @@ def load(file_path):
         with open(file_path, "r", encoding="utf-8") as f:
             content = f.read().strip()
             return json.loads(content) if content else {}
-    except (json.JSONDecodeError, OSError):
+    except (ValueError, OSError):
         return {}
 
 
