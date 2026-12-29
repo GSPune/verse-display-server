@@ -1,9 +1,4 @@
-{# Font, stylesheet and saved theme, for the <head> of the control pages. #}
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <!-- Loaded without blocking, so the page still renders at once when offline. -->
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap"
-    media="print" onload="this.media='all'" />
+{# Stylesheet and saved theme, for the <head> of the control pages. #}
   <link rel="stylesheet" href="{{ url_for('static', filename='app.css') }}" />
   <script>
     if (

@@ -371,6 +371,7 @@ python -m ziglang cc -target x86_64-windows-gnu -Os -s -o init.exe launcher/init
 | `static/live.js` | Live-update connection shared by every page. |
 | `static/presentation.js` | Panel moving, resizing, and text fitting for the verse and PDF displays. |
 | `static/app.css` | Built stylesheet. Do not edit it by hand. |
+| `static/fonts/` | The [Inter](https://rsms.me/inter/) font and its licence. |
 | `styles/app.css`, `tailwind.config.js` | Stylesheet source and Tailwind settings. |
 | `books.json` | English and Hindi Bible-book names. |
 | `bibles/NASB.sqlite` | English NASB Bible database. |

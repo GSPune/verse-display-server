@@ -4,8 +4,6 @@ import re
 import pytest
 from playwright.sync_api import expect
 
-from helpers import block_web_font
-
 pytestmark = pytest.mark.browser
 
 
@@ -300,9 +298,7 @@ def test_the_page_reports_a_lost_server_and_recovers(new_page, own_server):
 ])
 def test_a_change_while_the_page_loads_is_not_missed(new_context, server, path, content):
     server.save("John", "3", "16")
-    context = new_context()
-    block_web_font(context)
-    page = context.new_page()
+    page = new_context().new_page()
 
     def change_then_continue(route):
         # The page has its verse by now, but no live connection yet.

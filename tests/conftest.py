@@ -2,7 +2,7 @@ import pytest
 
 import app as app_module
 import config
-from helpers import AS_STATE, LiveServer, block_web_font
+from helpers import AS_STATE, LiveServer
 
 
 # ---------- Server code, without a network ----------
@@ -84,16 +84,17 @@ COUNT_CONNECTIONS = """
 
 @pytest.fixture
 def new_page(new_context):
-    """Open pages in separate browsers, and fail on any script error."""
+    """Open pages in separate browsers, and fail on any script error or request to the internet."""
     errors = []
 
     def open_page(url, **options):
         options = {"viewport": {"width": 1440, "height": 900}, "color_scheme": "light", **options}
         context = new_context(**options)
-        block_web_font(context)
         context.add_init_script(COUNT_CONNECTIONS)
         page = context.new_page()
         page.on("pageerror", lambda error: errors.append(f"{url}: {error}"))
+        page.on("request", lambda request: request.url.startswith("http") and "//127.0.0.1:" not in request.url
+                and errors.append(f"{url} asked the internet for {request.url}"))
         page.goto(url)
         page.wait_for_function("window.liveConnections > 0")
         return page

@@ -48,11 +48,6 @@ def make_pdf(path, *pages):
     return str(Path(path).resolve())
 
 
-def block_web_font(context):
-    """Keep a browser offline. The web font is optional, and waiting for it can stall a page."""
-    context.route(lambda address: "//127.0.0.1:" not in address, lambda route: route.abort())
-
-
 def is_listening(port):
     with socket.socket() as item:
         item.settimeout(0.5)
